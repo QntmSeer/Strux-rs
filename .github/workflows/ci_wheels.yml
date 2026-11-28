@@ -48,7 +48,7 @@ jobs:
           path: dist
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,9 +64,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install dist/*.whl pytest numpy scipy mdtraj
           pytest tests/test_trajectory_formats.py tests/test_ams_features.py tests/test_cuda_fallback.py tests/test_msa.py -v
+      # Intel wheels are cross-compiled after the test step deliberately: this runner
+      # is arm64, so an x86_64 wheel sitting in dist/ cannot be installed here and
+      # would break the dist/*.whl glob above. It ships built but not run on hardware.
+      - name: Build macOS Intel wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64-apple-darwin
+          args: --release --out dist
       - uses: actions/upload-artifact@v4
         with:
-          name: wheels-macos-aarch64
+          name: wheels-macos
           path: dist
 
   windows:
